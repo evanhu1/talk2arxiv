@@ -178,6 +178,17 @@ body {
   margin: 0 0 0.5rem;
 }
 
+/* A chat answer's section link marks the heading it scrolls to. */
+.paper .section-flash {
+  animation: section-flash 1.8s ease-out;
+  border-radius: 0.375rem;
+}
+
+@keyframes section-flash {
+  0%, 30% { background-color: var(--accent-soft); box-shadow: 0 0 0 0.375rem var(--accent-soft); }
+  100% { background-color: transparent; box-shadow: 0 0 0 0.375rem transparent; }
+}
+
 .paper h2.ltx_title {
   font-size: 1.5rem;
   line-height: 1.3;
