@@ -10,6 +10,7 @@ import SelectionPopover from '../components/SelectionPopover'
 import TopBar from '../components/TopBar'
 import ProximitySidebar, { type ProximitySection } from '../components/ui/proximity-sidebar'
 import ScrollProgress from '../components/ui/scroll-progress'
+import { scrollToSection, SectionLinksContext } from '../lib/sectionLinks'
 import { clearQuoteHighlight, showQuoteHighlight } from '../lib/selection'
 import { loadNumber, saveNumber } from '../lib/storage'
 import { useChat } from '../lib/useChat'
@@ -39,6 +40,7 @@ export default function PaperPage({ paperId }: { paperId: string }) {
   const [citation, setCitation] = useState<CitationSelection | null>(() => chat.messages.findLast((message) => message.role === 'user')?.citation ?? null)
   const [paper, setPaper] = useState<Paper | null>(null)
   const [outline, setOutline] = useState<OutlineItem[]>([])
+  const [sections, setSections] = useState<Map<string, string>>(() => new Map())
   const [quote, setQuote] = useState<string | null>(null)
   const scrollerRef = useRef<HTMLElement>(null)
   const articleRef = useRef<HTMLDivElement>(null)
@@ -52,12 +54,23 @@ export default function PaperPage({ paperId }: { paperId: string }) {
     document.title = `Talk to ${paper.title}`
   }, [paper])
 
-  const onLoaded = useCallback((loaded: Paper, items: OutlineItem[]) => {
+  const onLoaded = useCallback((loaded: Paper, items: OutlineItem[], index: Map<string, string>) => {
     setPaper(loaded)
     setOutline(items)
+    setSections(index)
     // Honor a #section link now that the section exists.
     if (window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView()
   }, [])
+
+  // A section link in a chat answer scrolls the paper to that section.
+  const goToSection = useCallback((id: string) => {
+    const section = document.getElementById(id)
+    if (!section) return
+    if (!isDesktop) setChatOpen(false)
+    scrollToSection(section, scrollerRef.current)
+    window.history.replaceState(null, '', `#${id}`)
+  }, [isDesktop])
+  const sectionLinks = useMemo(() => ({ index: sections, go: goToSection }), [sections, goToSection])
 
   const clearQuote = useCallback(() => {
     setQuote(null)
@@ -107,17 +120,19 @@ export default function PaperPage({ paperId }: { paperId: string }) {
   }
 
   const chatPanel = (
-    <ChatPanel
-      chat={{ ...chat, clear: () => { chat.clear(); setCitation(null) } }}
-      quote={quote}
-      onClearQuote={clearQuote}
-      onSend={send}
-      composerRef={composerRef}
-      draft={draft}
-      onDraftChange={setDraft}
-      citation={citation}
-      onClearCitation={() => setCitation(null)}
-    />
+    <SectionLinksContext value={sectionLinks}>
+      <ChatPanel
+        chat={{ ...chat, clear: () => { chat.clear(); setCitation(null) } }}
+        quote={quote}
+        onClearQuote={clearQuote}
+        onSend={send}
+        composerRef={composerRef}
+        draft={draft}
+        onDraftChange={setDraft}
+        citation={citation}
+        onClearCitation={() => setCitation(null)}
+      />
+    </SectionLinksContext>
   )
 
   return (

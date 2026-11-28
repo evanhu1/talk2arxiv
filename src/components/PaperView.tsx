@@ -4,6 +4,7 @@ import { FileWarning } from 'lucide-react'
 import type { Paper } from '../../shared/types'
 import { fetchPaper } from '../lib/api'
 import { citationAtLink, type CitationHit } from '../lib/citations'
+import { buildSectionIndex } from '../lib/sectionLinks'
 import { SOURCE_NAMES, sourceOf, sourcePageUrl, sourcePdfUrl } from '../../shared/papers'
 
 // PDFium is a 5 MB download, so load the PDF reader only for PDF papers.
@@ -20,7 +21,7 @@ type State = { status: 'loading' } | { status: 'error'; message: string } | { st
 interface Props {
   paperId: string
   articleRef: RefObject<HTMLDivElement | null>
-  onLoaded: (paper: Paper, outline: OutlineItem[]) => void
+  onLoaded: (paper: Paper, outline: OutlineItem[], sections: Map<string, string>) => void
   // For PDF papers, whose text selection happens inside the PDF reader.
   onAsk: (quote: string) => void
   onExplain: (quote: string) => void
@@ -45,8 +46,8 @@ export default function PaperView({ paperId, articleRef, onLoaded, onAsk, onExpl
 
   useLayoutEffect(() => {
     if (state.status !== 'ready') return
-    if (state.paper.format === 'pdf') onLoaded(state.paper, [])
-    else if (articleRef.current) onLoaded(state.paper, buildOutline(articleRef.current))
+    if (state.paper.format === 'pdf') onLoaded(state.paper, [], new Map())
+    else if (articleRef.current) onLoaded(state.paper, buildOutline(articleRef.current), buildSectionIndex(articleRef.current))
     // onLoaded is a fresh function each render. Run once per loaded paper.
   }, [state, articleRef])
 
